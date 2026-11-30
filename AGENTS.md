@@ -5,7 +5,8 @@ Data + AI platform for the International Weightlifting Federation. Phases 1-5 : 
 
 ## Python Environnements (CRITICAL)
 - `.venv` → ETL scripts, RAG, agent LangGraph (l API tourne aussi via Docker)
-- dbt runs **inside** the Airflow container (dbt-duckdb installed via `Dockerfile.airflow`), **never** in a host venv
+- `.venv-dbt` → dbt 1.12.5 on the host, deps from `requirements/dbt.txt`. Run `dbt` from `dbt/`, or pass `--project-dir dbt --profiles-dir dbt` from the root
+- dbt also runs **inside** the Airflow container (dbt-core 1.7.0 via `Dockerfile.airflow`). Keep the two versions equal, or the models drift between them
 - PySpark (optional) runs in Docker or a dedicated `.venv-spark`. **Never** in `.venv`
 
 ## Conventions
@@ -67,15 +68,18 @@ order means the CLI flag is checked before the config ignores.
 
 ## Environment Setup
 - `.venv` exists on host. Deps from `requirements/base.txt`
-- dbt runs in Airflow container (`Dockerfile.airflow`). Deps from `requirements/airflow.txt`
+- `.venv-dbt` exists on host. Deps from `requirements/dbt.txt`. Run `dbt deps` after a change to `packages.yml`
+- dbt also runs in the Airflow container (`Dockerfile.airflow`). Deps from `requirements/airflow.txt`
 - Ollama runs separately (port 11434) for LLM + embeddings (`nomic-embed-text`)
 - DuckDB data persists via Docker volume mount
 - PySpark (optional) : `requirements/spark.txt` → `.venv-spark`, JDK 11/17 required, exchange via Parquet
 
 ## dbt
 - Project name : `iwf_project`
-- `profiles.yml` inside container : `/opt/airflow/dbt`
+- `profiles.yml` : `dev` target on the host (DuckDB file), `docker` target at `/opt/airflow/dbt` in the container
+- Packages : `dbt_utils` pinned in `packages.yml`, resolved in `package-lock.yml`. Both files stay in git
 - Staging = views, marts = tables, raw tables prefixed `raw_`
+- `fct_results` is incremental, keyed on a hash surrogate key, with an `ingested_at` watermark. A new column needs one `dbt build --full-refresh`
 
 ## Agent skills
 
