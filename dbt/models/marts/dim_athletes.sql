@@ -2,7 +2,8 @@
 
 -- Creates a unique list of athletes
 SELECT 
-    row_number() OVER (ORDER BY athlete_name) as athlete_id, 
+    -- stable under any insert or reorder
+    {{ dbt_utils.generate_surrogate_key(['athlete_name']) }} as athlete_id, 
     athlete_name as name, 
     'Unknown' as country -- Can be enriched later if source data allows
 FROM {{ ref('stg_results') }}

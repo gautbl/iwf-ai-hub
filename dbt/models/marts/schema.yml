@@ -51,6 +51,14 @@ models:
           - not_null
           - unique
 
+  - name: dim_date
+    description: "Calendar dimension, one row per day between the first and last result."
+    columns:
+      - name: date_day
+        tests:
+          - unique
+          - not_null
+
   - name: fct_results
     description: "Fact table containing Olympic lifting results linked to athletes and categories."
     columns:
@@ -65,13 +73,24 @@ models:
         tests:
           - not_null
           - relationships:
-              to: ref('dim_athletes')
-              field: athlete_id
+              arguments:
+                to: ref('dim_athletes')
+                field: athlete_id
 
       - name: class_id
         description: "Foreign key linking to the weight class dimension"
         tests:
           - not_null
           - relationships:
-              to: ref('dim_weight_classes')
-              field: class_id
+              arguments:
+                to: ref('dim_weight_classes')
+                field: class_id
+
+      - name: date_id
+        description: "Foreign key to dim_date (intelligent key)."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day

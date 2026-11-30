@@ -22,6 +22,13 @@ ENV/
 # DuckDB
 data/duckdb/*.duckdb
 data/duckdb/*.duckdb.wal
+
+ # dbt artefacts
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
 # Base de test (regénérée par les tests RAG intégration)
 data/duckdb/test_iwf_hub.duckdb
 

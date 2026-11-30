@@ -4,6 +4,11 @@ sources:
   - name: openweightlifting
     description: "Raw tables written by the Python extract_results.py loader (Bronze layer)."
     schema: main
+    # Stamped by DataLoader.load_to_duckdb on every insert (UTC).
+    loaded_at_field: ingested_at
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 72, period: hour}
     tables:
       - name: raw_ow_events
         description: "All OpenWeightlifting event results (unified table), created by extract_results.py."

@@ -16,7 +16,8 @@ SELECT
     -- Cast weights to DOUBLE for mathematical operations
     CAST(best_snatch AS DOUBLE) AS snatch_total, 
     CAST(best_cj AS DOUBLE) AS clean_jerk_total, 
-    CAST(total AS DOUBLE) AS combined_total
+    CAST(total AS DOUBLE) AS combined_total,
+    ingested_at
 FROM {{ source('openweightlifting', 'raw_ow_events') }}
 -- Intentionally NO WHERE clause: all results are valid data, including
 -- 'out' lifters (total = 0). They are retained in the Fact table for

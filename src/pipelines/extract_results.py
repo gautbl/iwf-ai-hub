@@ -67,6 +67,10 @@ class DataLoader:
     - Without event_id: creates or replaces the table (``CREATE OR REPLACE``).
     - With event_id: inserts into a unified table by deleting rows of the
       same event_id before insertion (idempotent).
+
+    Both modes stamp every row with ``ingested_at`` (UTC). The dbt source
+    freshness check reads that column, and the incremental filter uses it to
+    catch late arriving rows.
     """
 
     def __init__(self, db_path: str):
@@ -87,21 +91,26 @@ class DataLoader:
             table_name: logical table name (prefixed by ``raw_`` in DB).
             event_id: event identifier (None = full replacement).
         """
+        df = df.copy()
+        df["ingested_at"] = pd.Timestamp.now(tz="UTC")
         conn = duckdb.connect(self.db_path)
-        if event_id is None:
-            conn.execute(
-                f"CREATE OR REPLACE TABLE raw_{table_name} AS SELECT * FROM df"
-            )
-        else:
-            df = df.copy()
-            df["event_id"] = event_id
-            conn.execute(
-                f"CREATE TABLE IF NOT EXISTS raw_{table_name} "
-                f"AS SELECT * FROM df WHERE 1=0"
-            )
-            conn.execute(f"DELETE FROM raw_{table_name} WHERE event_id = ?", [event_id])
-            conn.execute(f"INSERT INTO raw_{table_name} SELECT * FROM df")
-        conn.close()
+        try:
+            if event_id is None:
+                conn.execute(
+                    f"CREATE OR REPLACE TABLE raw_{table_name} AS SELECT * FROM df"
+                )
+            else:
+                df["event_id"] = event_id
+                conn.execute(
+                    f"CREATE TABLE IF NOT EXISTS raw_{table_name} "
+                    f"AS SELECT * FROM df WHERE 1=0"
+                )
+                conn.execute(
+                    f"DELETE FROM raw_{table_name} WHERE event_id = ?", [event_id]
+                )
+                conn.execute(f"INSERT INTO raw_{table_name} SELECT * FROM df")
+        finally:
+            conn.close()
 
 
 # Execution example

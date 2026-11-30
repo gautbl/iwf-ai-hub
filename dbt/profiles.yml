@@ -2,7 +2,7 @@ iwf_dbt:
   outputs:
     dev:
       type: duckdb
-      path: D:/projets/iwf-ai-hub/data/duckdb/iwf_hub.duckdb
+      path: D:/projects/iwf-ai-hub/data/duckdb/iwf_hub.duckdb
     docker:
       type: duckdb
       path: /data/duckdb/iwf_hub.duckdb  # Path inside the Airflow container
